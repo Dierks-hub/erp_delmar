@@ -1,9 +1,203 @@
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap');
 @import "tailwindcss";
 
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Thin.ttf") format("truetype");
+    font-weight: 100;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-ThinItalic.ttf") format("truetype");
+    font-weight: 100;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-ExtraLight.ttf") format("truetype");
+    font-weight: 200;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-ExtraLightItalic.ttf") format("truetype");
+    font-weight: 200;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Light.ttf") format("truetype");
+    font-weight: 300;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-LightItalic.ttf") format("truetype");
+    font-weight: 300;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Italic.ttf") format("truetype");
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Medium.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-MediumItalic.ttf") format("truetype");
+    font-weight: 500;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-SemiBoldItalic.ttf") format("truetype");
+    font-weight: 600;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-BoldItalic.ttf") format("truetype");
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-ExtraBold.ttf") format("truetype");
+    font-weight: 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-ExtraBoldItalic.ttf") format("truetype");
+    font-weight: 800;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-Black.ttf") format("truetype");
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../fonts/poppins/Poppins-BlackItalic.ttf") format("truetype");
+    font-weight: 900;
+    font-style: italic;
+    font-display: swap;
+}
 
 @theme {
-    --font-family: "Google Sans", sans serif;
-    --color-bg-light: #FEFCFF
+    --font-sans: "Poppins", sans-serif;
+    --color-cobalt-blue: #1E3FC2;
+    --color-base-light: #F8F9FA;
+    --color-french-blue: #3A4A88;
 
+    --color-bg-dark: #282B4A;
+
+    --color-u-primary-50: #eff5ff;
+    --color-u-primary-100: #dae9ff;
+    --color-u-primary-200: #bed9ff;
+    --color-u-primary-300: #91c1ff;
+    --color-u-primary-400: #5ea0fc;
+    --color-u-primary-500: #387bf9;
+    --color-u-primary-600: #225bee;
+    --color-u-primary-700: #1a46db;
+    --color-u-primary-800: #1c3ab1;
+    --color-u-primary-900: #1c358c;
+    --color-u-primary-950: #162255;
+
+    --color-u-success-50: #f0fdf4;
+    --color-u-success-100: #dcfce7;
+    --color-u-success-200: #bbf7d0;
+    --color-u-success-300: #86efac;
+    --color-u-success-400: #4ade80;
+    --color-u-success-500: #22c55e;
+    --color-u-success-600: #16a34a;
+    --color-u-success-700: #15803d;
+    --color-u-success-800: #166534;
+    --color-u-success-900: #14532d;
+    --color-u-success-950: #052e16;
+
+    --color-u-warn-50: #fffbeb;
+    --color-u-warn-100: #fef3c7;
+    --color-u-warn-200: #fde68a;
+    --color-u-warn-300: #fcd34d;
+    --color-u-warn-400: #fbbf24;
+    --color-u-warn-500: #f59e0b;
+    --color-u-warn-600: #d97706;
+    --color-u-warn-700: #b45309;
+    --color-u-warn-800: #92400e;
+    --color-u-warn-900: #78350f;
+    --color-u-warn-950: #451a03;
+
+    --color-u-danger-50: #fef2f2;
+    --color-u-danger-100: #fee2e2;
+    --color-u-danger-200: #fecaca;
+    --color-u-danger-300: #fca5a5;
+    --color-u-danger-400: #f87171;
+    --color-u-danger-500: #ef4444;
+    --color-u-danger-600: #dc2626;
+    --color-u-danger-700: #b91c1c;
+    --color-u-danger-800: #991b1b;
+    --color-u-danger-900: #7f1d1d;
+    --color-u-danger-950: #450a0a;
 }

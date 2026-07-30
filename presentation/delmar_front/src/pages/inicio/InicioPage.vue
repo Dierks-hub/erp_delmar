@@ -1,0 +1,3 @@
+<template>
+    inicio
+</template>

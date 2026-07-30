@@ -11,6 +11,7 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@primeicons/vue": "^8.0.0",
     "@primeuix/themes": "^3.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "axios": "^1.18.1",
