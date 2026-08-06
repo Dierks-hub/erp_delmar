@@ -13,6 +13,21 @@ ERP Delmar is an application to help a business track profits, expenses, and an 
 5. The system must be adapted for phone (mobile-friendly).
 6. The system should be simple and must distinguish between product brands.
 
+## Database: never execute changes
+
+**The user runs all database changes personally, from DBeaver.** Never connect to
+the database to run `ALTER`, `DROP`, `INSERT`, `UPDATE`, `DELETE`, or any script
+that does so indirectly — and do not add runners that apply migrations
+automatically.
+
+When a schema change is needed: write a numbered `.sql` file in
+`service/migrations/`, explain in the conversation what it does and why, and let
+the user apply it. Then update `service/BD.md`, which is the reference schema for
+creating the database from scratch. See `service/migrations/README.md`.
+
+Read-only inspection of the code and schema files is fine; connecting to the live
+database is not.
+
 ## Repository structure
 
 This is two independent, unlinked npm packages side by side — there is no root `package.json`, workspace config, or shared tooling. Run commands from within each package directory.

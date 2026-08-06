@@ -1,84 +1,200 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { Search } from '@primeicons/vue'
+import { SearchMinus, Question, SlidersH } from '@primeicons/vue'
+import { push } from 'notivue'
 import { useProductsStore } from '@/stores/products'
-import Icon from '@/assets/icon/Icons.vue'
+import { useCajasStore } from '@/stores/cajas'
+import { useMarcasStore } from '@/stores/marcas'
+import { useAppConfirm } from '@/composables/useConfirmDialog'
+import { useAbrirNuevo } from '@/composables/useAbrirNuevo'
+import { isLowStock } from '@/utils/stock'
+import InsumoCard from '@/components/InsumoCard.vue'
+import SearchInput from '@/components/SearchInput.vue'
+import NewProductDialog from './NewProductDialog.vue'
 
 const productsStore = useProductsStore()
+const cajasStore = useCajasStore()
+const marcasStore = useMarcasStore()
+const confirm = useAppConfirm()
 const searchQuery = ref('')
+const showProductDialog = ref(false)
+const editingProduct = ref(null)
+
+useAbrirNuevo(openNewProduct)
+
+function openEditProduct(product) {
+  editingProduct.value = product
+  showProductDialog.value = true
+}
+
+function confirmDelete(product) {
+  confirm.ask({
+    header: 'Eliminar insumo',
+    severity: 'danger',
+    confirmar: 'Sí, eliminar',
+    cancelar: 'No, mantenerlo',
+    message: `¿Seguro que quieres eliminar "${product.nombre}"? Esta acción no se puede deshacer.`,
+    accept: async () => {
+      try {
+        await productsStore.deleteProduct(product.id)
+        push.success('Insumo eliminado.')
+      } catch (e) {
+        push.error(e.response?.data?.message ?? 'No se pudo eliminar el insumo.')
+      }
+    },
+  })
+}
+
+function openNewProduct() {
+  editingProduct.value = null
+  showProductDialog.value = true
+}
+
+const sinMarca = '__sin_marca__'
+
+const filtrosVacios = () => ({ cajas: [], marcas: [], soloStockBajo: false })
+
+const aplicados = ref(filtrosVacios())
+const borrador = ref(filtrosVacios())
+const filtroPanel = ref(null)
+
+const opcionesMarca = computed(() => [{ id: sinMarca, nombre: 'Sin marca' }, ...marcasStore.marcas])
+
+const cantidadFiltros = computed(() => aplicados.value.cajas.length + aplicados.value.marcas.length + (aplicados.value.soloStockBajo ? 1 : 0))
+
+function abrirFiltros(event) {
+  borrador.value = {
+    cajas: [...aplicados.value.cajas],
+    marcas: [...aplicados.value.marcas],
+    soloStockBajo: aplicados.value.soloStockBajo,
+  }
+  filtroPanel.value.toggle(event)
+}
+
+function aplicarFiltros() {
+  aplicados.value = { ...borrador.value }
+  filtroPanel.value?.hide()
+}
+
+function limpiarFiltros() {
+  borrador.value = filtrosVacios()
+  aplicados.value = filtrosVacios()
+  filtroPanel.value?.hide()
+}
 
 const filteredProducts = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return productsStore.products
-  return productsStore.products.filter((product) => product.nombre.toLowerCase().includes(query))
+  const { cajas, marcas, soloStockBajo } = aplicados.value
+
+  return productsStore.products.filter((product) => {
+    if (query) {
+      const texto = `${product.nombre} ${product.marca_nombre ?? ''}`.toLowerCase()
+      if (!texto.includes(query)) return false
+    }
+    if (cajas.length && !cajas.includes(product.caja_id)) return false
+    if (marcas.length && !marcas.includes(product.marca_id ?? sinMarca)) return false
+    if (soloStockBajo && !isLowStock(product)) return false
+    return true
+  })
 })
+
+const cargaInicial = computed(() => productsStore.loading && !productsStore.products.length)
+const errorSinDatos = computed(() => productsStore.error && !productsStore.products.length)
 
 onMounted(() => {
   productsStore.fetchProducts()
+  cajasStore.fetchCajas()
+  marcasStore.fetchMarcas()
 })
-
-function formatNumber(value) {
-  return new Intl.NumberFormat('es-AR').format(Number(value))
-}
-
-function isLowStock(product) {
-  return Number(product.stock_actual) <= Number(product.stock_minimo)
-}
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1 class="text-xl font-semibold text-french-blue">Productos</h1>
-    <IconField>
-      <InputIcon>
-        <Search :size="16" />
-      </InputIcon>
-      <InputText class="py-2! rounded-2xl!" v-model="searchQuery" placeholder="Buscar producto..." fluid />
-    </IconField>
+    <SearchInput v-model="searchQuery" placeholder="Buscar por nombre o marca...">
+      <template #acciones>
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full transition-colors"
+          :class="cantidadFiltros ? 'text-u-primary-600 hover:bg-u-primary-50' : 'text-gray-500 hover:bg-gray-100'"
+          :aria-label="cantidadFiltros ? `Filtrar insumos (${cantidadFiltros} activos)` : 'Filtrar insumos'"
+          @click="abrirFiltros"
+        >
+          <SlidersH :size="18" />
+          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-u-primary-600 text-[10px] font-bold text-white">
+            {{ cantidadFiltros }}
+          </span>
+        </button>
+      </template>
+    </SearchInput>
 
-    <p v-if="productsStore.error" class="text-red-600">No se pudieron cargar los productos.</p>
-    <p v-else-if="productsStore.loading" class="text-gray-500">Cargando productos...</p>
-    <p v-else-if="!productsStore.products.length" class="text-gray-500">
-      No hay productos cargados.
-    </p>
+    <Popover ref="filtroPanel" class="max-sm:left-4! max-sm:right-4! max-sm:w-auto! sm:w-72! rounded-2xl!">
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium" for="filtro-caja">Caja</label>
+          <MultiSelect
+            class="rounded-2xl!"
+            id="filtro-caja"
+            v-model="borrador.cajas"
+            :options="cajasStore.cajas"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Todas"
+            :maxSelectedLabels="2"
+            selectedItemsLabel="{0} cajas"
+            :loading="cajasStore.loading"
+            fluid
+          />
+        </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <Card v-for="product in filteredProducts" :key="product.id">
-        <template #content>
-          <div class="flex items-center gap-2">
-            <Avatar
-              :label="product.nombre.charAt(0)"
-              shape="circle"
-              size="large"
-              class="bg-cobalt-blue text-white"
-            />
-            <div class="flex flex-1 flex-col">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-base font-medium">{{ product.nombre }}</span>
-                <span
-                  class="text-xs"
-                  :class="isLowStock(product) ? 'text-red-600' : 'text-gray-500'"
-                >
-                  Stock: {{ formatNumber(product.stock_actual) }}
-                </span>
-              </div>
-              <Tag
-                class="mr-auto"
-                :value="product.activo ? 'Activo' : 'Inactivo'"
-                :severity="product.activo ? 'success' : 'danger'"
-              />
-            </div>
-          </div>
-        </template>
-      </Card>
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium" for="filtro-marca">Marca</label>
+          <MultiSelect
+            class="rounded-2xl!"
+            id="filtro-marca"
+            v-model="borrador.marcas"
+            :options="opcionesMarca"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Todas"
+            :maxSelectedLabels="2"
+            selectedItemsLabel="{0} marcas"
+            :loading="marcasStore.loading"
+            filter
+            fluid
+          />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <ToggleSwitch v-model="borrador.soloStockBajo" inputId="filtro-stock" />
+          <label class="text-sm" for="filtro-stock">Solo stock bajo</label>
+        </div>
+
+        <Divider class="my-1!" />
+
+        <div class="flex justify-end gap-2">
+          <Button label="Limpiar" severity="secondary" outlined type="button" rounded @click="limpiarFiltros" />
+          <Button severity="contrast" label="Aplicar" type="button" rounded @click="aplicarFiltros" />
+        </div>
+      </div>
+    </Popover>
+
+    <p v-if="errorSinDatos" class="text-red-600">No se pudieron cargar los productos.</p>
+    <p v-else-if="cargaInicial" class="text-gray-500">Cargando productos...</p>
+    <div v-else-if="!productsStore.products.length" class="flex flex-col items-center gap-2 justify-center p-10">
+      <Question class="text-gray-500" :size="40"></Question>
+      <p class="text-gray-500 font-medium">Todavía no cargaste ningún insumo</p>
+      <p class="text-gray-400 text-sm">Usa el botón "+" para agregar el primero</p>
+    </div>
+    <div v-else-if="!filteredProducts.length" class="flex flex-col items-center gap-2 justify-center p-10">
+      <SearchMinus class="text-gray-500" :size="40" />
+      <p class="text-gray-500 font-medium">Ningún insumo coincide con la búsqueda</p>
+      <Button v-if="cantidadFiltros" label="Limpiar filtros" severity="secondary" text @click="limpiarFiltros" />
     </div>
 
-    <button
-      type="button"
-      class="fixed bottom-20 right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-cobalt-blue text-white shadow-lg md:right-8"
-      aria-label="Nuevo producto"
-    >
-      <Icon name="box_add" size="26px" />
-    </button>
+    <div v-else class="grid grid-cols-1 gap-2 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="{ 'opacity-60': productsStore.loading }">
+      <InsumoCard v-for="product in filteredProducts" :key="product.id" :insumo="product" @editar="openEditProduct" @eliminar="confirmDelete" />
+    </div>
+
+    <NewProductDialog v-model:visible="showProductDialog" :product="editingProduct" />
   </div>
 </template>

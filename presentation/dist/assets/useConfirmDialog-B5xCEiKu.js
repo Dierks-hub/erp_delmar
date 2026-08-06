@@ -1,0 +1,1 @@
+import{m as e}from"./index-zMtNZqVR.js";function t(){let t=e();function n({group:e=`app-confirm`,header:n=`Confirmación`,message:r,icon:i,acceptProps:a,rejectProps:o,accept:s,reject:c,position:l,onShow:u,onHide:d}){t.require({group:e,header:n,message:r,icon:i,acceptProps:a,rejectProps:o,accept:s,reject:c,position:l,onShow:u,onHide:d})}return{ask:n,close:t.close}}export{t};

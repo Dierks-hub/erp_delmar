@@ -1,15 +1,17 @@
-import { definePreset, palette } from "@primeuix/themes";
-import BasePreset from "@primeuix/themes/aura";
+import { definePreset, palette } from '@primeuix/themes'
+import BasePreset from '@primeuix/themes/aura'
 
 export default definePreset(BasePreset, {
   primitive: {
-    blue: {
+    // El nombre sigue la escala de la app, no el color de Aura: estos valores
+    // salen de --color-u-primary-*, que hoy es la escala neutra.
+    neutro: {
       50: 'var(--color-u-primary-50)',
       100: 'var(--color-u-primary-100)',
       200: 'var(--color-u-primary-200)',
       300: 'var(--color-u-primary-300)',
       400: 'var(--color-u-primary-400)',
-      500: 'var(--color-u-primary-500)',
+      500: 'var(--color-u-primary-900)',
       600: 'var(--color-u-primary-600)',
       700: 'var(--color-u-primary-700)',
       800: 'var(--color-u-primary-800)',
@@ -59,27 +61,37 @@ export default definePreset(BasePreset, {
     sky: {},
   },
   semantic: {
-    primary: palette("{blue}"),
-    success: palette("{green}"),
-    warn: palette("{orange}"),
-    danger: palette("{red}"),
+    primary: palette('{neutro}'),
+    success: palette('{green}'),
+    warn: palette('{orange}'),
+    danger: palette('{red}'),
     focusRing: {
-      width: "2px",
-      color: "{primary.color}",
+      width: '2px',
+      color: '{primary.color}',
     },
     colorScheme: {
       light: {
-        surface: palette("{slate}"),
+        surface: palette('{slate}'),
+        // Aura usa el paso 500 como relleno del boton primario. En una escala
+        // neutra ese paso es un gris medio, asi que el acento se toma del 900
+        // (#1a1a1a). El hover aclara en vez de oscurecer: sobre un boton casi
+        // negro, oscurecer no se percibe.
+        primary: {
+          color: '{primary.900}',
+          contrastColor: '#ffffff',
+          hoverColor: '{primary.800}',
+          activeColor: '{primary.700}',
+        },
         formField: {
-          hoverBorderColor: "{primary.color}",
+          hoverBorderColor: '{primary.color}',
         },
       },
       dark: {
-        surface: palette("{slate}"),
+        surface: palette('{slate}'),
         formField: {
-          hoverBorderColor: "{primary.color}",
+          hoverBorderColor: '{primary.color}',
         },
       },
     },
   },
-});
+})

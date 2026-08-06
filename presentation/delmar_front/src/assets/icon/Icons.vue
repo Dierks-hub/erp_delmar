@@ -12,14 +12,7 @@ const fillModules = import.meta.glob('./svg_fill/*.svg', {
 })
 
 function toMap(modules, suffix = '') {
-  return Object.fromEntries(
-    Object.entries(modules).map(([path, raw]) => [
-      path
-        .match(/\/([^/]+)\.svg$/)[1]
-        .replace(new RegExp(`${suffix}$`), ''),
-      raw.replace('fill="#1f1f1f"', 'fill="currentColor"'),
-    ]),
-  )
+  return Object.fromEntries(Object.entries(modules).map(([path, raw]) => [path.match(/\/([^/]+)\.svg$/)[1].replace(new RegExp(`${suffix}$`), ''), raw.replace('fill="#1f1f1f"', 'fill="currentColor"')]))
 }
 
 const icons = toMap(modules)
@@ -50,11 +43,7 @@ function resolveIcon(name, filled) {
 </script>
 
 <template>
-  <span
-    class="icon"
-    :style="{ width: size, height: size, color }"
-    v-html="resolveIcon(name, filled)"
-  />
+  <span class="icon" :style="{ width: size, height: size, color }" v-html="resolveIcon(name, filled)" />
 </template>
 
 <style scoped>

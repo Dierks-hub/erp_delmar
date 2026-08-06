@@ -26,32 +26,52 @@ const router = createRouter({
           path: 'inicio',
           name: 'inicio',
           component: () => import('@/pages/inicio/InicioPage.vue'),
-          meta: { label: 'Inicio', icon: 'home', sidebar: true, order: 1},
+          meta: { label: 'Inicio', icon: 'home', sidebar: true, order: 1 },
         },
         {
           path: 'productos',
           name: 'products',
           component: () => import('@/pages/products/ProductPage.vue'),
-          meta: { label: 'Productos', icon: 'box', sidebar: true, order: 2 },
+          meta: { label: 'Insumos', icon: 'egg', drawer: true },
         },
-                {
-          path: 'nuevo-pedido',
-          name: 'nuevo-pedido',
-          component: () => import('@/pages/orders/NuevoPedidoPage.vue'),
-          meta: { label: 'Nuevo pedido', icon: 'add', sidebar: true, featured: true, order: 3 },
+        {
+          path: 'pedidos',
+          name: 'pedidos',
+          component: () => import('@/pages/orders/PedidosPage.vue'),
+          meta: { label: 'Pedidos', icon: 'receipt_long', sidebar: true, order: 2 },
         },
         {
           path: 'stock',
           name: 'stock',
           component: () => import('@/pages/stock/StockPage.vue'),
-          meta: { label: 'Stock', icon: 'inventory', sidebar: true, order: 4 },
+          meta: { label: 'Stock', icon: 'inventory', drawer: true },
+        },
+        {
+          path: 'stock/:id',
+          name: 'caja-detalle',
+          component: () => import('@/pages/stock/CajaDetallePage.vue'),
+          // `back` marca la vista como interna y da el listado al que volver si
+          // se entró directo por URL (link compartido, refresh en la PWA).
+          meta: { label: 'Detalle de caja', back: 'stock' },
         },
 
+        {
+          path: 'recetas',
+          name: 'recetas',
+          component: () => import('@/pages/recipes/RecetaPage.vue'),
+          meta: { label: 'Recetas', icon: 'chef_hat', sidebar: true, order: 3 },
+        },
+        {
+          path: 'recetas/:id',
+          name: 'receta-detalle',
+          component: () => import('@/pages/recipes/RecetaDetallePage.vue'),
+          meta: { label: 'Detalle de receta', back: 'recetas' },
+        },
         {
           path: 'clientes',
           name: 'clientes',
           component: () => import('@/pages/clients/ClientesPage.vue'),
-          meta: { label: 'Clientes', icon: 'person_search', sidebar: true, order: 5 },
+          meta: { label: 'Clientes', icon: 'person_search', drawer: true },
         },
       ],
     },

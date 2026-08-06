@@ -2,3 +2,5 @@ node_modules
 .env
 .env.*.local
 BD.md
+uploads/*
+!uploads/.gitkeep
