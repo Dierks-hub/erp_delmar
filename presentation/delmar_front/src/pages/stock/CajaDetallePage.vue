@@ -1,12 +1,13 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus, Box, ExclamationTriangle, Pencil } from '@primeicons/vue'
+import { Plus, ExclamationTriangle, Pencil } from '@primeicons/vue'
 import { push } from 'notivue'
 import { useCajasStore } from '@/stores/cajas'
 import { useProductsStore } from '@/stores/products'
 import { useAppConfirm } from '@/composables/useConfirmDialog'
 import { isLowStock } from '@/utils/stock'
+import CardSkeleton from '@/components/CardSkeleton.vue'
 import InsumoCard from '@/components/InsumoCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import NewProductDialog from '@/pages/products/NewProductDialog.vue'
@@ -63,7 +64,7 @@ function confirmDelete(insumo) {
   confirm.ask({
     header: 'Eliminar insumo',
     severity: 'danger',
-    confirmar: 'Sí, eliminar el insumo',
+    confirmar: 'Sí, eliminar',
     cancelar: 'No, mantenerlo',
     message: `¿Seguro que quieres eliminar "${insumo.nombre}"? Esta acción no se puede deshacer.`,
     accept: async () => {
@@ -71,7 +72,7 @@ function confirmDelete(insumo) {
         await productsStore.deleteProduct(insumo.id)
         push.success('Insumo eliminado.')
       } catch (e) {
-        push.error(e.response?.data?.message ?? 'No se pudo eliminar el insumo.')
+        confirm.avisarError(e, 'No se pudo eliminar el insumo.')
       }
     },
   })
@@ -85,36 +86,42 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-6">
-    <p v-if="errorCaja" class="text-red-600">No se pudo cargar la caja.</p>
-    <p v-else-if="cargandoCaja" class="text-u-primary-500">Cargando...</p>
+    <p v-if="errorCaja" class="text-u-danger-500">No se pudo cargar la caja.</p>
+    <!-- Sólo el encabezado: los insumos tienen su propio estado de carga más
+         abajo, porque son dos peticiones distintas y llegan por separado. -->
+    <div v-else-if="cargandoCaja" class="flex flex-col gap-2">
+      <Skeleton width="12rem" height="1.5rem" />
+      <Skeleton width="7rem" height="0.9rem" />
+      <Skeleton height="0.25rem" class="mt-2!" />
+    </div>
 
     <template v-else-if="caja">
       <header class="flex flex-col gap-1">
-        <div class="flex items-center gap-2">
-          <span class="flex min-w-0 flex-row gap-1 items-center text-xl font-semibold text-u-primary-900">
+        <div class="flex items-center justify-between gap-2">
+          <span class="flex min-w-0 flex-row gap-1 items-center text-xl font-semibold text-tinta">
             <span class="truncate">{{ caja.nombre }}</span>
           </span>
-          <Button severity="secondary" variant="text" rounded aria-label="Editar caja" @click="showCajaDialog = true">
+          <Button severity="secondary"  rounded aria-label="Editar caja" @click="showCajaDialog = true">
             <Pencil :size="20" />
+            Editar
           </Button>
         </div>
-        <p class="text-sm text-u-primary-500">{{ caja.categoria_nombre ?? 'Sin categoría' }}</p>
-        <p v-if="caja.descripcion" class="text-sm">{{ caja.descripcion }}</p>
-        <hr class="mt-2 border-t-4 border-u-primary-200" />
+        <p class="text-sm text-tinta-suave">{{ caja.categoria_nombre ?? 'Sin categoría' }}</p>
+        <p v-if="caja.descripcion" class="text-sm text-tinta">{{ caja.descripcion }}</p>
       </header>
 
       <section class="flex flex-col gap-2">
-        <p class="text-sm text-u-primary-500">Cada insumo es una marca o formato distinto de esta familia. El stock se cuenta en envases, no en su contenido.</p>
+        <p class="text-sm text-tinta-suave">Cada insumo es una marca o formato distinto de esta familia. El stock se cuenta en envases, no en su contenido.</p>
 
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm font-medium text-u-primary-900">Insumos de esta caja</h2>
-          <span v-if="insumos.length" class="text-sm text-u-primary-500">Cant. {{ insumos.length }}</span>
+          <h2 class="text-sm font-medium text-tinta">Insumos de esta caja</h2>
+          <span v-if="insumos.length" class="text-sm text-tinta-suave">Cant. {{ insumos.length }}</span>
         </div>
         <button
           v-if="bajoMinimo"
           type="button"
           class="flex w-fit items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors"
-          :class="soloBajoMinimo ? 'border-u-danger-600 bg-u-danger-50 text-u-danger-700' : 'border-u-primary-200 text-u-primary-500 hover:bg-u-primary-100/40'"
+          :class="soloBajoMinimo ? 'border-u-danger-500 bg-u-danger-500/15 text-u-danger-700 dark:text-u-danger-400' : 'border-borde text-tinta-suave hover:bg-tinta/5'"
           :aria-pressed="soloBajoMinimo"
           @click="soloBajoMinimo = !soloBajoMinimo"
         >
@@ -122,12 +129,15 @@ onMounted(() => {
           {{ bajoMinimo }} bajo mínimo
         </button>
 
-        <p v-if="errorInsumos" class="text-red-600">No se pudieron cargar los insumos.</p>
-        <p v-else-if="cargandoInsumos" class="text-u-primary-500">Cargando insumos...</p>
+        <p v-if="errorInsumos" class="text-u-danger-500">No se pudieron cargar los insumos.</p>
+        <div v-else-if="cargandoInsumos" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <CardSkeleton :cantidad="4" />
+        </div>
+
         <template v-else>
           <button
             type="button"
-            class="flex min-h-15 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-u-primary-300 bg-u-primary-100/30 text-sm font-medium text-u-primary-900 transition-colors hover:bg-u-primary-100/60"
+            class="flex min-h-15 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-borde bg-tinta/5 text-sm font-medium text-tinta transition-colors hover:bg-tinta/10"
             @click="openNewProduct"
           >
             <Plus :size="16" />
@@ -136,7 +146,7 @@ onMounted(() => {
 
           <SearchInput v-if="insumos.length > 4" v-model="searchQuery" placeholder="Buscar por nombre o marca..." />
 
-          <p v-if="insumos.length && !insumosFiltrados.length" class="text-sm text-u-primary-500">Ningún insumo coincide con el filtro.</p>
+          <p v-if="insumos.length && !insumosFiltrados.length" class="text-sm text-tinta-suave">Ningún insumo coincide con el filtro.</p>
 
           <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <InsumoCard v-for="insumo in insumosFiltrados" :key="insumo.id" :insumo="insumo" @editar="openEditProduct" @eliminar="confirmDelete" />

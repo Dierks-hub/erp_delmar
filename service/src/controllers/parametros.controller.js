@@ -1,4 +1,5 @@
 const { ParametrosModel } = require('../models/parametros.model')
+const { responderError } = require('../utils/errores')
 
 // Solo se exponen los catalogos que la app necesita leer, para que el endpoint
 // generico no se vuelva una puerta abierta a toda la tabla parametro.
@@ -6,6 +7,7 @@ const tiposPermitidos = new Set([
   'ESTADO_PEDIDO',
   'MEDIO_PAGO',
   'CANAL_VENTA',
+  'TIPO_ENTREGA',
   'ESTADO_COMPRA',
   'TIPO_MOVIMIENTO',
 ])
@@ -22,7 +24,7 @@ class ParametrosController {
       const parametros = await ParametrosModel.findByTipo(tipo)
       res.json(parametros)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener el catalogo' })
+      responderError(res, e, 'obtener el catalogo')
     }
   }
 }

@@ -21,5 +21,20 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   }
 
-  return { resumen, loading, error, fetchResumen }
+  const series = ref(null)
+  const seriesLoading = ref(false)
+
+  async function fetchSeries() {
+    seriesLoading.value = true
+    try {
+      const { data } = await publicApi.get('/dashboard/series')
+      series.value = data
+    } catch (e) {
+      error.value = e
+    } finally {
+      seriesLoading.value = false
+    }
+  }
+
+  return { resumen, loading, error, fetchResumen, series, seriesLoading, fetchSeries }
 })

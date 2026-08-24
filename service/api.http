@@ -1,0 +1,94 @@
+# Peticiones de prueba para la extensión REST Client de VS Code.
+# La cookie de sesión se guarda sola entre peticiones: basta con ejecutar el
+# login una vez y después el resto funciona.
+#
+# Ojo: `###` separa peticiones, no comenta. Los comentarios van con `#`.
+PS C:\Users\irela\Documents\Projects\ERP_delmar\service> node .\scripts\hash-password.js "correo@ejemplo.cl" "fernand80" "Mariella Ireland"
+@host = http://localhost:3000/api
+@email = correo@ejemplo.cl
+@password = fernand80
+
+# Para crear el usuario no hay endpoint de registro a propósito. Genera el
+# INSERT y córrelo en DBeaver:
+#
+#   node scripts/hash-password.js "correo@ejemplo.cl" "la-clave" "Nombre"
+
+### Entrar. Responde el usuario y deja la cookie delmar_sesion (12 horas).
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Quién soy. Sin cookie válida responde 401.
+GET {{host}}/auth/yo
+
+### Salir. Borra la cookie.
+POST {{host}}/auth/logout
+
+### Con sesión responde la lista; sin sesión, 401.
+GET {{host}}/products
+
+### El resumen del inicio, que es el que más consultas dispara.
+GET {{host}}/dashboard
+
+### Las series de los gráficos.
+GET {{host}}/dashboard/series
+
+### Clave incorrecta: 401 con el mismo mensaje que un correo inexistente, para
+### no revelar cuáles están registrados.
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "clave-mala"
+}
+
+### Correo que no existe: mismo 401, mismo mensaje.
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nadie@ejemplo.cl",
+  "password": "{{password}}"
+}
+
+# ---------------------------------------------------------------------------
+# Reserva y consumo de insumos (necesita la migración 007 aplicada)
+# ---------------------------------------------------------------------------
+
+### Tomar un pedido. Queda PENDIENTE y reserva los insumos de sus recetas.
+### Si no alcanzan, se crea igual pero la respuesta trae `aviso_stock` y
+### `insumos_faltantes` agrupados por receta.
+POST {{host}}/pedidos
+Content-Type: application/json
+
+{
+  "cliente_id": 1,
+  "detalles": [{ "receta_id": 1, "cantidad": 2 }]
+}
+
+### Entregarlo. Acá sí se bloquea: si no alcanzan los insumos responde 409 con
+### el detalle de qué receta no se puede producir y qué le falta.
+### Si alcanza, descuenta el stock con movimientos SALIDA_VENTA.
+PATCH {{host}}/pedidos/1/estado
+Content-Type: application/json
+
+{
+  "codigo": "ENTREGADO"
+}
+
+### Devolverlo a pendiente reintegra los insumos al stock.
+PATCH {{host}}/pedidos/1/estado
+Content-Type: application/json
+
+{
+  "codigo": "PENDIENTE"
+}
+
+### Anular. Si estaba PENDIENTE sólo libera la reserva; si estaba ENTREGADO
+### devuelve el stock con un contramovimiento.
+PATCH {{host}}/pedidos/1/anular

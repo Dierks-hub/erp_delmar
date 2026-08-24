@@ -1,5 +1,6 @@
 const { CajasModel } = require('../models/cajas.model')
 const { CajaZod } = require('../forms/cajas.forms')
+const { responderError } = require('../utils/errores')
 
 class CajasController {
   static async getAllCajas(req, res) {
@@ -7,7 +8,7 @@ class CajasController {
       const cajas = await CajasModel.findAll()
       res.json(cajas)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener las cajas' })
+      responderError(res, e, 'obtener las cajas')
     }
   }
 
@@ -19,7 +20,7 @@ class CajasController {
       }
       res.json(caja)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener la caja' })
+      responderError(res, e, 'obtener la caja')
     }
   }
 
@@ -36,7 +37,7 @@ class CajasController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe una caja con ese nombre' })
       }
-      res.status(500).json({ message: 'Error al crear la caja' })
+      responderError(res, e, 'crear la caja')
     }
   }
 
@@ -57,7 +58,7 @@ class CajasController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe una caja con ese nombre' })
       }
-      res.status(500).json({ message: 'Error al actualizar la caja' })
+      responderError(res, e, 'actualizar la caja')
     }
   }
 
@@ -80,7 +81,7 @@ class CajasController {
 
       res.status(204).send()
     } catch (e) {
-      res.status(500).json({ message: 'Error al eliminar la caja' })
+      responderError(res, e, 'eliminar la caja')
     }
   }
 }

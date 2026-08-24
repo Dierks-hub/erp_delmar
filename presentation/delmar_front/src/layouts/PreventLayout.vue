@@ -64,8 +64,8 @@ onUnmounted(() => {
       <div v-if="checking" class="flex flex-col items-center gap-4 mt-8">
         <ProgressSpinner :style="{ width: '50px', height: '50px' }" :strokeWidth="10" fill="none" animation-duration=".8s" />
         <h1 class="text-xl">Reintentando conexión...</h1>
-        <p class="text-sm text-gray-500">
-          Intento <span class="font-bold text-gray-700">{{ attempts }}/{{ MAX_ATTEMPTS }}</span>
+        <p class="text-sm text-tinta-suave">
+          Intento <span class="font-bold text-tinta">{{ attempts }}/{{ MAX_ATTEMPTS }}</span>
         </p>
       </div>
     </transition>
@@ -73,7 +73,7 @@ onUnmounted(() => {
       <transition>
         <span class="flex justify-center flex-col items-center gap-2">
           <h1 class="text-2xl">El backend no responde.</h1>
-          <p class="text-center text-sm text-gray-500">No pudimos establecer conexión con el servidor. Por favor, verifica tu conexión a internet o intenta nuevamente en unos momentos.</p>
+          <p class="text-center text-sm text-tinta-suave">No pudimos establecer conexión con el servidor. Por favor, verifica tu conexión a internet o intenta nuevamente en unos momentos.</p>
         </span>
       </transition>
       <div class="flex justify-center flex-col items-center mt-4">

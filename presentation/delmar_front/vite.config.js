@@ -18,6 +18,7 @@ export default defineConfig({
     Components({
       resolvers: [PrimeVueResolver()],
     }),
+
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -51,6 +52,15 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://delmar.freaky.cl',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

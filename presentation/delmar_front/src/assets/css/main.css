@@ -2,6 +2,11 @@
 
 @import 'tailwindcss';
 
+/* Los estilos propios de la app. Va acá y no en index.html porque necesita las
+   variables del @theme de más abajo y las capas de Tailwind. Los @import tienen
+   que ir todos juntos antes de cualquier regla, así que este es su lugar. */
+@import './style.css';
+
 @font-face {
   font-family: 'Poppins';
   src: url('../fonts/poppins/Poppins-Thin.ttf') format('truetype');
@@ -218,6 +223,131 @@
   --color-u-danger-800: #991b1b;
   --color-u-danger-900: #7f1d1d;
   --color-u-danger-950: #450a0a;
+
+  /* Hues de los badges. Son los unicos valores fijos del componente: el resto
+     (fondo, borde, texto) sale de mezclar el hue con color-mix, asi que tocar
+     estos nueve mueve todas las variantes a la vez.
+
+     Van aparte de la escala u-* a proposito: la escala es la identidad de la
+     app y los badges son etiquetas de dato, donde hace falta poder distinguir
+     nueve categorias sin que ninguna pese mas que otra. */
+  --color-badge-red: #f5442e;
+  --color-badge-orange: #f97316;
+  --color-badge-yellow: #facc15;
+  --color-badge-green: #2bd98a;
+  --color-badge-cyan: #22dede;
+  --color-badge-blue: #1584f5;
+  --color-badge-violet: #7c4dff;
+  --color-badge-magenta: #d946ef;
+  --color-badge-gray: #9ca3af;
+
+  /* Neutros con nombre semantico, para lo que no depende del hue: el borde de
+     la variante outline y su texto. Se dan vuelta en el bloque del tema
+     oscuro, mas abajo. */
+  --color-border: #e4e4e7;
+  --color-text-primary: #1a1a1a;
+
+  /* ---------------------------------------------------------------------
+     Tokens por ROL, no por tono. Son los que hacen posible el modo oscuro.
+
+     La escala u-primary-* no sirve para eso: esta escrita en una sola
+     direccion (el 900 es texto, el 50 es fondo) y ese numero queda fijo en
+     cada clase del componente. Al invertir el tema no hay nada que dar
+     vuelta. Con estos, `bg-superficie` significa "la superficie que
+     corresponda" y el valor lo decide el tema.
+
+     Los valores de aca son el tema claro; el oscuro los redefine mas abajo.
+     Al escribir componentes nuevos, usar estos y dejar la escala u-primary-*
+     para cuando se necesite un tono puntual que no cambia con el tema. */
+
+  /* El fondo de la pagina, detras de las tarjetas. */
+  --color-fondo: #f1f3f4;
+  /* Las tarjetas y los dialogos. */
+  --color-superficie: #ffffff;
+  /* Un bloque dentro de una tarjeta (el panel gris del detalle del pedido). */
+  --color-superficie-alta: #fafafa;
+
+  /* Texto principal: titulos, montos, lo que se lee primero. */
+  --color-tinta: #1a1a1a;
+  /* Texto secundario: etiquetas, descripciones. */
+  --color-tinta-suave: #71717a;
+  /* Texto terciario: detalles al pie, unidades, lo prescindible. */
+  --color-tinta-tenue: #a1a1aa;
+
+  --color-borde: #e4e4e7;
+}
+
+/* Graficos. Van en :root y NO dentro de @theme a proposito: Tailwind descarta
+   las variables del @theme que ningun componente usa como clase, y estas solo
+   las lee el JS con getComputedStyle (el canvas no entiende var()). Dentro del
+   @theme quedaban fuera del CSS final y los graficos se dibujaban con los
+   colores por defecto de Chart.js.
+
+   Los estados no usan colores sino una rampa de neutros: al separarse por
+   luminosidad y no por tono, los arcos se distinguen con cualquier tipo de
+   daltonismo. El orden va de lo que pide accion a lo descartado. */
+:root {
+  --color-chart-pendiente: #0d0d0f;
+  --color-chart-entregado: #52525b;
+  --color-chart-anulado: #a1a1aa;
+
+  /* La serie protagonista (hoy, la linea del mes) y la que solo acompana. */
+  --color-chart-serie: #0d0d0f;
+  --color-chart-serie-apagada: #a1a1aa;
+
+  /* Etiquetas de los ejes, el total al centro del anillo y el globo del
+     tooltip, que va al reves de la superficie para despegarse de ella. */
+  --color-chart-eje: #a1a1aa;
+  --color-chart-total: #1a1a1a;
+  --color-chart-tooltip: #1a1a1a;
+  --color-chart-tooltip-titulo: #a1a1aa;
+}
+
+/* El tema se elige, no se hereda del sistema: la app tiene superficies oscuras
+   puestas a proposito (la card del total del pedido) y eso necesita una
+   decision explicita. El atributo va en <html>. */
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
+
+/* En oscuro los roles se invierten, pero NO es la escala clara al reves: los
+   pasos se eligen uno por uno. El fondo usa el 950 y las tarjetas el 900, para
+   que la tarjeta se despegue del fondo; el texto principal no llega a blanco
+   puro (#f4f4f5), que sobre negro vibra y cansa la vista. */
+[data-tema='oscuro'] {
+  --color-fondo: #0d0d0f;
+  --color-superficie: #1a1a1a;
+  --color-superficie-alta: #27272a;
+
+  --color-tinta: #f4f4f5;
+  --color-tinta-suave: #a1a1aa;
+  --color-tinta-tenue: #71717a;
+
+  --color-borde: #3f3f46;
+
+  /* Los mismos dos neutros que style.css da vuelta por media query, ahora
+     atados al atributo. */
+  --color-border: #3f3f46;
+  --color-text-primary: #f4f4f5;
+
+  /* El texto de los badges se aclara en vez de oscurecerse, igual que dentro
+     de .superficie-oscura. */
+  --badge-mezcla: white;
+  --badge-mezcla-nivel: 20%;
+
+  /* La rampa de los graficos no es la clara invertida: se eligio y se validó
+     contra la superficie oscura (#1a1a1a). Los tres pasos pasan 3:1 de
+     contraste y se separan ΔE 16, sobre el piso de 15. */
+  --color-chart-pendiente: #f4f4f5;
+  --color-chart-entregado: #a1a1aa;
+  --color-chart-anulado: #71717a;
+
+  --color-chart-serie: #f4f4f5;
+  --color-chart-serie-apagada: #71717a;
+
+  --color-chart-eje: #71717a;
+  --color-chart-total: #f4f4f5;
+  /* Un tooltip #1a1a1a sobre una card #1a1a1a no se ve: sube un paso. */
+  --color-chart-tooltip: #3f3f46;
+  --color-chart-tooltip-titulo: #a1a1aa;
 }
 
 /* Notivue: los toast salen desde abajo a la derecha, por encima de la barra de

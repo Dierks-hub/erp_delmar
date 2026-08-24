@@ -8,6 +8,7 @@ import { useCajasStore } from '@/stores/cajas'
 import { useMarcasStore } from '@/stores/marcas'
 import { useUnidadesStore } from '@/stores/unidades'
 import { ProductoZod } from '@/forms/productos.forms'
+import { useAppConfirm } from '@/composables/useConfirmDialog'
 
 const visible = defineModel('visible', { type: Boolean, default: false })
 const props = defineProps({
@@ -26,6 +27,7 @@ const productsStore = useProductsStore()
 const cajasStore = useCajasStore()
 const marcasStore = useMarcasStore()
 const unidadesStore = useUnidadesStore()
+const confirm = useAppConfirm()
 
 onMounted(() => {
   cajasStore.fetchCajas()
@@ -59,17 +61,14 @@ const initialValues = computed(() => {
     stock_minimo: Number(props.product.stock_minimo),
   }
 })
-const submitError = ref(null)
 
 function close() {
   visible.value = false
-  submitError.value = null
 }
 
 async function onSubmit({ valid, values, reset }) {
   if (!valid) return
 
-  submitError.value = null
 
   const payload = {
     nombre: values.nombre,
@@ -111,9 +110,7 @@ async function onSubmit({ valid, values, reset }) {
     reset()
     close()
   } catch (e) {
-    const message = e.response?.data?.message ?? 'No se pudo guardar el insumo.'
-    submitError.value = message
-    push.error(message)
+    confirm.avisarError(e, 'No se pudo guardar el insumo.')
   }
 }
 </script>
@@ -195,7 +192,6 @@ async function onSubmit({ valid, values, reset }) {
         </div>
       </div>
 
-      <p v-if="submitError" class="text-sm text-red-600">{{ submitError }}</p>
 
       <div class="flex justify-end gap-2">
         <Button label="Cancelar" severity="secondary" outlined type="button" rounded @click="close" />

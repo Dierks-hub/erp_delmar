@@ -33,6 +33,30 @@ export function stockLabel(insumo) {
   return `${cantidad} ${cantidad === 1 ? 'envase' : 'envases'}`
 }
 
+// El backend manda stock_reservado en null cuando ningún pedido pendiente
+// compromete el insumo, que no es lo mismo que tener 0 libre.
+export function hayReserva(insumo) {
+  return Number(insumo.stock_reservado) > 0
+}
+
+export function disponible(insumo) {
+  return Number(insumo.stock_disponible ?? insumo.stock_actual)
+}
+
+// Sin reservas el disponible es el stock, así que se nombra igual y la card no
+// cambia. Con reservas pasa a ser "libres", que es lo que se puede comprometer.
+export function disponibleLabel(insumo) {
+  if (!hayReserva(insumo)) return stockLabel(insumo)
+  const cantidad = disponible(insumo)
+  return `${cantidad} ${cantidad === 1 ? 'libre' : 'libres'}`
+}
+
+export function reservaLabel(insumo) {
+  const reservado = Number(insumo.stock_reservado)
+  const palabra = reservado === 1 ? 'reservado' : 'reservados'
+  return `${reservado} ${palabra} de ${Number(insumo.stock_actual)}`
+}
+
 export function contenidoLabel(insumo) {
   const unidad = pluralizar(insumo.unidad_medida_nombre, insumo.contenido_neto)
   return `${insumo.contenido_neto} ${unidad.toLowerCase()}`

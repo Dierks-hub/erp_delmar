@@ -10,6 +10,8 @@ export const usePedidosStore = defineStore('pedidos', () => {
 
   const creating = ref(false)
   const updating = ref(false)
+  const cambiandoEstado = ref(false)
+  const registrandoPago = ref(false)
   const anulando = ref(false)
 
   const currentPedido = ref(null)
@@ -78,6 +80,32 @@ export const usePedidosStore = defineStore('pedidos', () => {
     }
   }
 
+  // Mueve sólo el estado (PENDIENTE / PAGADO / ENTREGADO). Va por su propio
+  // endpoint y no por updatePedido, que reescribe las líneas del pedido.
+  async function cambiarEstado(id, codigo) {
+    cambiandoEstado.value = true
+    try {
+      const { data } = await publicApi.patch(`/pedidos/${id}/estado`, { codigo })
+      replaceInList(data)
+      return data
+    } finally {
+      cambiandoEstado.value = false
+    }
+  }
+
+  // `monto` es el total abonado hasta ahora, no un abono suelto: mandar dos
+  // veces lo mismo deja el pedido igual en vez de cobrar doble.
+  async function registrarPago(id, monto) {
+    registrandoPago.value = true
+    try {
+      const { data } = await publicApi.patch(`/pedidos/${id}/pago`, { monto_abonado: monto })
+      replaceInList(data)
+      return data
+    } finally {
+      registrandoPago.value = false
+    }
+  }
+
   // Los pedidos no se borran, se anulan: quedan en el historial del cliente.
   async function anularPedido(id) {
     anulando.value = true
@@ -104,6 +132,10 @@ export const usePedidosStore = defineStore('pedidos', () => {
     createPedido,
     updating,
     updatePedido,
+    cambiandoEstado,
+    cambiarEstado,
+    registrandoPago,
+    registrarPago,
     anulando,
     anularPedido,
   }

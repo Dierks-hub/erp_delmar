@@ -1,1 +1,0 @@
-import{E as e,R as t}from"./runtime-core.esm-bundler-D1X9lPfS.js";import{f as n,p as r}from"./index-zMtNZqVR.js";function i(i){let a=n(),o=r();function s(){if(a.query.nuevo===void 0)return;typeof i==`function`?i():i.value=!0;let{nuevo:e,...t}=a.query;o.replace({query:t})}e(s),t(()=>a.query.nuevo,s)}export{i as t};

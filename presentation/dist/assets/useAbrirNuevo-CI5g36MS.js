@@ -1,0 +1,1 @@
+import{C as e,Kt as t,Lt as n,S as r}from"./index-CO4Z3abw.js";function i(i){let a=r(),o=e();function s(){if(a.query.nuevo===void 0)return;typeof i==`function`?i():i.value=!0;let{nuevo:e,...t}=a.query;o.replace({query:t})}n(s),t(()=>a.query.nuevo,s)}export{i as t};

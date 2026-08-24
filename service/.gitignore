@@ -1,6 +1,14 @@
 node_modules
+
+# Los .env llevan credenciales de la base y el secreto de las sesiones. Antes
+# sólo se ignoraba `.env` y `.env.*.local`; ahora la configuración está partida
+# en `.env.development` y `.env.production`, que también traen credenciales, así
+# que se ignoran todos y se versiona sólo el ejemplo.
 .env
-.env.*.local
+.env.*
+!.env.example
+
 BD.md
+
 uploads/*
 !uploads/.gitkeep

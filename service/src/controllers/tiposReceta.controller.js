@@ -1,4 +1,5 @@
 const { TiposRecetaModel } = require('../models/tiposReceta.model')
+const { responderError } = require('../utils/errores')
 
 class TiposRecetaController {
   static async getAllTiposReceta(req, res) {
@@ -6,7 +7,7 @@ class TiposRecetaController {
       const tipos = await TiposRecetaModel.findAll()
       res.json(tipos)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener los tipos de receta' })
+      responderError(res, e, 'obtener los tipos de receta')
     }
   }
 }

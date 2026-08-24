@@ -1,4 +1,5 @@
 const { UnidadesModel } = require('../models/unidades.model')
+const { responderError } = require('../utils/errores')
 
 class UnidadesController {
   static async getAllUnidades(req, res) {
@@ -6,7 +7,7 @@ class UnidadesController {
       const unidades = await UnidadesModel.findAll()
       res.json(unidades)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener las unidades de medida' })
+      responderError(res, e, 'obtener las unidades de medida')
     }
   }
 }

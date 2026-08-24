@@ -5,6 +5,7 @@ import { Form } from '@primevue/forms'
 import { zodResolver } from '@primevue/forms/resolvers/zod'
 import { useClientesStore } from '@/stores/clientes'
 import { ClienteZod } from '@/forms/clientes.forms'
+import { useAppConfirm } from '@/composables/useConfirmDialog'
 
 const visible = defineModel('visible', { type: Boolean, default: false })
 const props = defineProps({
@@ -15,6 +16,7 @@ const props = defineProps({
 })
 
 const clientesStore = useClientesStore()
+const confirm = useAppConfirm()
 
 const isEditing = computed(() => Boolean(props.client))
 
@@ -40,17 +42,14 @@ const initialValues = computed(() => {
     notas: props.client.notas ?? '',
   }
 })
-const submitError = ref(null)
 
 function close() {
   visible.value = false
-  submitError.value = null
 }
 
 async function onSubmit({ valid, values, reset }) {
   if (!valid) return
 
-  submitError.value = null
 
   const payload = {
     nombre: values.nombre,
@@ -72,9 +71,7 @@ async function onSubmit({ valid, values, reset }) {
     reset()
     close()
   } catch (e) {
-    const message = e.response?.data?.message ?? 'No se pudo guardar el cliente.'
-    submitError.value = message
-    push.error(message)
+    confirm.avisarError(e, 'No se pudo guardar el cliente.')
   }
 }
 </script>
@@ -143,7 +140,6 @@ async function onSubmit({ valid, values, reset }) {
         </Transition>
       </div>
 
-      <p v-if="submitError" class="text-sm text-red-600">{{ submitError }}</p>
 
       <div class="flex justify-end gap-2">
         <Button label="Cancelar" severity="secondary" outlined rounded type="button" @click="close" />

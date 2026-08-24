@@ -10,6 +10,12 @@ const select = `
          um.nombre AS unidad_medida_nombre,
          p.ultimo_costo,
          p.stock_actual,
+         -- Lo comprometido por pedidos PENDIENTE y lo que queda libre. En
+         -- ENVASES, igual que stock_actual. stock_disponible puede ser
+         -- negativo: significa que hay pedidos tomados que no alcanzan a
+         -- producirse con lo que hay en bodega.
+         COALESCE(sr.stock_reservado, 0)                   AS stock_reservado,
+         p.stock_actual - COALESCE(sr.stock_reservado, 0)  AS stock_disponible,
          p.stock_minimo,
          p.activo,
          p.created_at,
@@ -17,6 +23,7 @@ const select = `
     FROM producto p
     LEFT JOIN marca m ON m.id = p.marca_id
     LEFT JOIN parametro um ON um.id = p.unidad_medida_id
+    LEFT JOIN v_stock_reservado sr ON sr.producto_id = p.id
 `
 
 const findAll = `

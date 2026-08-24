@@ -1,0 +1,79 @@
+/* Estilos propios de la app. Se carga desde main.css, que es el que enlaza
+   index.html.
+
+   Acá van las piezas que se repiten en varias vistas y que no salen de una
+   utilidad suelta de Tailwind. Todo usa las variables del @theme, así que
+   cambiar la paleta en main.css alcanza para mover también estos estilos. */
+
+@layer components {
+  /* Badges — ver components/Badge.vue
+     -------------------------------------------------------------------------
+     El componente pone la base con utilidades de Tailwind y deja acá lo que
+     depende del color, porque `bg-${color}-100` no existiría: Tailwind compila
+     leyendo el código, y una clase armada en tiempo de ejecución nunca aparece
+     en el CSS final.
+
+     El hue llega en `--c` por style binding, uno solo, y cada variante deriva
+     de ahí con color-mix. Por eso los nueve colores no generan nueve reglas:
+     son cuatro.
+
+     El anillo se pinta con --tw-ring-color, que es la variable que leen las
+     utilidades `ring-1 ring-inset` del componente. */
+
+  /* Fondo y borde translúcidos: el badge se apoya en el color de la superficie
+     que tenga detrás, así el mismo sirve sobre blanco y sobre la card oscura.
+
+     El texto se aclara u oscurece según con qué se mezcle, y con eso lo decide
+     el contenedor y no el badge (ver .superficie-oscura más abajo). El truco es
+     que lo heredado son el destino y el porcentaje de la mezcla, que no dependen
+     del color: si el ancestro intentara pasar `var(--c)` no funcionaría, porque
+     ahí arriba esa variable no existe y la custom property se invalida. */
+  .badge-soft,
+  .badge-dot {
+    background-color: color-mix(in oklab, var(--c) 15%, transparent);
+    --tw-ring-color: color-mix(in oklab, var(--c) 30%, transparent);
+    color: color-mix(in oklab, var(--c), var(--badge-mezcla, black) var(--badge-mezcla-nivel, 35%));
+  }
+
+  /* El relleno es el hue a full, así que el texto va del mismo tono llevado
+     casi a negro: siempre legible, sin tener que elegir blanco o negro color
+     por color. */
+  .badge-solid {
+    background-color: var(--c);
+    --tw-ring-color: transparent;
+    color: color-mix(in oklab, var(--c), black 78%);
+  }
+
+  /* Sin relleno y con borde neutro: cuando hay varios badges juntos, el color
+     queda sólo en el punto y el bloque deja de ser un semáforo. */
+  .badge-outline {
+    background-color: transparent;
+    --tw-ring-color: var(--color-border);
+    color: var(--color-text-primary);
+  }
+
+  .badge-punto {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: var(--c);
+  }
+}
+
+/* Bloques oscuros dentro de una app clara: la card del total del pedido, una
+   foto de fondo, un banner. `prefers-color-scheme` no sirve acá porque mira el
+   tema del sistema y no lo que el elemento tiene detrás.
+
+   Se marca el contenedor y todo lo de adentro se adapta solo. Sin @layer para
+   que le gane a las reglas de las variantes. */
+.superficie-oscura {
+  /* El texto del badge pasa a aclararse en vez de oscurecerse. En 0% queda el
+     hue puro; subir el nivel lo lleva hacia el blanco. */
+  --badge-mezcla: white;
+  --badge-mezcla-nivel: 20%;
+
+  /* Los neutros de la variante outline, que si no quedan negros sobre negro. */
+  --color-border: #3f3f46;
+  --color-text-primary: #f4f4f5;
+}

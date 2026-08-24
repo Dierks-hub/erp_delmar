@@ -1,5 +1,25 @@
 const { ProductsModel } = require('../models/products.model')
 const { ProductoZod } = require('../forms/productos.forms')
+const { responderError } = require('../utils/errores')
+
+// Sin pedidos pendientes que lo comprometan, `stock_reservado` va en null: es la
+// diferencia entre "no hay nada reservado" y "queda 0 libre", que como número
+// serían el mismo cero.
+//
+// Los envases salen de una division (200 g de un envase de 770 g), asi que dan
+// periodicos. Se redondean para mostrar; el calculo de la vista sigue exacto.
+function reservaDe(producto) {
+  const reservado = Number(producto.stock_reservado)
+
+  if (!reservado) {
+    return { stock_reservado: null, stock_disponible: Number(producto.stock_actual) }
+  }
+
+  return {
+    stock_reservado: Math.round(reservado * 100) / 100,
+    stock_disponible: Math.round(Number(producto.stock_disponible) * 100) / 100,
+  }
+}
 
 class ProductsController {
 
@@ -29,11 +49,12 @@ class ProductsController {
           unidad_medida_nombre: p.unidad_medida_nombre,
           contenido_neto: Number(p.contenido_neto),
           stock_actual: Number(p.stock_actual),
+          ...reservaDe(p),
           stock_minimo: Number(p.stock_minimo),
         })),
       )
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener los productos' })
+      responderError(res, e, 'obtener los productos')
     }
   }
 
@@ -54,13 +75,14 @@ class ProductsController {
         unidad_medida_nombre: product.unidad_medida_nombre,
         contenido_neto: Number(product.contenido_neto),
         stock_actual: Number(product.stock_actual),
+        ...reservaDe(product),
         stock_minimo: Number(product.stock_minimo),
         ultimo_costo: product.ultimo_costo == null ? null : Number(product.ultimo_costo),
         created_at: product.created_at,
         updated_at: product.updated_at,
       })
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener el insumo' })
+      responderError(res, e, 'obtener el insumo')
     }
   }
 
@@ -88,7 +110,7 @@ class ProductsController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe un producto con esos datos' })
       }
-      res.status(500).json({ message: 'Error al crear el producto' })
+      responderError(res, e, 'crear el producto')
     }
   }
 
@@ -121,7 +143,7 @@ class ProductsController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe un producto con esos datos' })
       }
-      res.status(500).json({ message: 'Error al actualizar el insumo' })
+      responderError(res, e, 'actualizar el insumo')
     }
   }
 
@@ -154,7 +176,7 @@ class ProductsController {
       if (e.code === '23503') {
         return res.status(404).json({ message: 'La caja destino no existe' })
       }
-      res.status(500).json({ message: 'Error al mover los insumos' })
+      responderError(res, e, 'mover los insumos')
     }
   }
 
@@ -166,7 +188,7 @@ class ProductsController {
       }
       res.status(204).send()
     } catch (e) {
-      res.status(500).json({ message: 'Error al eliminar el insumo' })
+      responderError(res, e, 'eliminar el insumo')
     }
   }
 }

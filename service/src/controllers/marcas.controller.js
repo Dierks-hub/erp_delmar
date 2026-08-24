@@ -1,4 +1,5 @@
 const { MarcasModel } = require('../models/marcas.model')
+const { responderError } = require('../utils/errores')
 
 class MarcasController {
   static async getAllMarcas(req, res) {
@@ -6,7 +7,7 @@ class MarcasController {
       const marcas = await MarcasModel.findAll()
       res.json(marcas)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener las marcas' })
+      responderError(res, e, 'obtener las marcas')
     }
   }
 }

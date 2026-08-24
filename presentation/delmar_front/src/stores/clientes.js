@@ -8,6 +8,11 @@ export const useClientesStore = defineStore('clientes', () => {
   const loading = ref(false)
   const error = ref(null)
 
+  const currentCliente = ref(null)
+  const currentClienteId = ref(null)
+  const loadingCurrentCliente = ref(false)
+  const currentClienteError = ref(null)
+
   const creating = ref(false)
   const updating = ref(false)
   const deleting = ref(false)
@@ -22,6 +27,28 @@ export const useClientesStore = defineStore('clientes', () => {
       error.value = e
     } finally {
       loading.value = false
+    }
+  }
+
+  // Un cliente solo, para las vistas que no necesitan la lista entera (el
+  // detalle de un pedido trae el cliente_id y nada más).
+  async function fetchCurrentCliente(id) {
+    // Al cambiar de cliente se limpia primero: los datos del anterior no están
+    // desactualizados, están mal.
+    if (String(currentClienteId.value) !== String(id)) {
+      currentCliente.value = null
+      currentClienteId.value = id
+    }
+
+    loadingCurrentCliente.value = true
+    currentClienteError.value = null
+    try {
+      const { data } = await publicApi.get(`/clientes/${id}`)
+      currentCliente.value = data
+    } catch (e) {
+      currentClienteError.value = e
+    } finally {
+      loadingCurrentCliente.value = false
     }
   }
 
@@ -63,6 +90,10 @@ export const useClientesStore = defineStore('clientes', () => {
     loading,
     error,
     fetchClientes,
+    currentCliente,
+    loadingCurrentCliente,
+    currentClienteError,
+    fetchCurrentCliente,
     creating,
     createCliente,
     updating,

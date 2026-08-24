@@ -1,5 +1,10 @@
-# Logs
+# Los .env llevan la licencia de PrimeVue y las URLs de cada entorno. Se
+# ignoran todos y sólo se versiona el ejemplo.
 .env
+.env.*
+!.env.example
+
+# Logs
 logs
 *.log
 npm-debug.log*

@@ -1,1 +1,0 @@
-import{O as e,u as t}from"./runtime-core.esm-bundler-D1X9lPfS.js";var n={class:`text-xl font-semibold text-french-blue`},r={__name:`LoginPage`,setup(r){return(r,i)=>(e(),t(`h1`,n,`Iniciar sesión`))}};export{r as default};

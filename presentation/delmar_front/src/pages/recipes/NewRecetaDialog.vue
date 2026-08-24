@@ -8,6 +8,7 @@ import { useRecetasStore } from '@/stores/recetas'
 import { useTiposRecetaStore } from '@/stores/tiposReceta'
 import { useProductsStore } from '@/stores/products'
 import { RecetaZod } from '@/forms/recetas.forms'
+import { useAppConfirm } from '@/composables/useConfirmDialog'
 
 const visible = defineModel('visible', { type: Boolean, default: false })
 const props = defineProps({
@@ -20,6 +21,7 @@ const props = defineProps({
 const recetasStore = useRecetasStore()
 const tiposRecetaStore = useTiposRecetaStore()
 const productsStore = useProductsStore()
+const confirm = useAppConfirm()
 
 onMounted(() => {
   tiposRecetaStore.fetchTipos()
@@ -55,7 +57,6 @@ function emptyIngrediente() {
 
 const ingredientes = ref([emptyIngrediente()])
 const ingredientesError = ref(null)
-const submitError = ref(null)
 
 function resetIngredientes() {
   if (props.receta?.ingredientes?.length) {
@@ -96,7 +97,6 @@ function removeIngrediente(index) {
 
 function close() {
   visible.value = false
-  submitError.value = null
   ingredientesError.value = null
 }
 
@@ -108,7 +108,6 @@ async function onSubmit({ valid, values, reset }) {
 
   if (!valid || !validIngredientes.length) return
 
-  submitError.value = null
 
   const payload = {
     nombre: values.nombre,
@@ -145,9 +144,7 @@ async function onSubmit({ valid, values, reset }) {
     reset()
     close()
   } catch (e) {
-    const message = e.response?.data?.message ?? 'No se pudo guardar la receta.'
-    submitError.value = message
-    push.error(message)
+    confirm.avisarError(e, 'No se pudo guardar la receta.')
   }
 }
 </script>
@@ -230,7 +227,7 @@ async function onSubmit({ valid, values, reset }) {
       <div class="flex flex-col gap-2">
         <label class="text-sm font-medium">Ingredientes</label>
 
-        <p class="text-xs text-u-primary-500">
+        <p class="text-xs text-tinta-suave">
           Deja la cantidad vacía si el ingrediente va "al gusto". Esos no suman al costo estimado.
         </p>
 
@@ -259,7 +256,7 @@ async function onSubmit({ valid, values, reset }) {
              agrega al final: el botón queda donde va a aparecer la fila. -->
         <button
           type="button"
-          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-u-primary-300 bg-u-primary-100/30 text-sm font-medium text-u-primary-900 transition-colors hover:bg-u-primary-100/60"
+          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-borde bg-tinta/5 text-sm font-medium text-tinta transition-colors hover:bg-tinta/10"
           @click="addIngrediente"
         >
           <Plus :size="16" />
@@ -273,7 +270,6 @@ async function onSubmit({ valid, values, reset }) {
         </Transition>
       </div>
 
-      <p v-if="submitError" class="text-sm text-red-600">{{ submitError }}</p>
 
       <div class="flex justify-end gap-2">
         <Button label="Cancelar" severity="secondary" outlined rounded type="button" @click="close" />

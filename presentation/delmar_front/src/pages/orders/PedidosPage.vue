@@ -1,129 +1,158 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { push } from 'notivue'
-import { Box, Times } from '@primeicons/vue'
+import { Box, ChevronRight, SearchMinus, SlidersH } from '@primeicons/vue'
 
 import { usePedidosStore } from '@/stores/pedidos'
-import { useAppConfirm } from '@/composables/useConfirmDialog'
+import { useParametrosStore } from '@/stores/parametros'
 import { useAbrirNuevo } from '@/composables/useAbrirNuevo'
+import { formatCurrency, formatDate } from '@/utils/general'
+import { colorEstado } from '@/utils/pedidos'
+import Badge from '@/components/Badge.vue'
+import CardSkeleton from '@/components/CardSkeleton.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import NewPedidoDialog from './NewPedidoDialog.vue'
 
 const pedidosStore = usePedidosStore()
-const confirm = useAppConfirm()
+const parametrosStore = useParametrosStore()
 
 const showPedidoDialog = ref(false)
-const filtroEstado = ref(null)
+const searchQuery = ref('')
 
 useAbrirNuevo(showPedidoDialog)
 
-const estadosDisponibles = computed(() => {
-  const codigos = new Map()
-  for (const pedido of pedidosStore.pedidos) {
-    if (pedido.estado_codigo) codigos.set(pedido.estado_codigo, pedido.estado_nombre)
-  }
-  return [...codigos].map(([codigo, nombre]) => ({ codigo, nombre }))
-})
+const filtrosVacios = () => ({ estados: [] })
+
+const aplicados = ref(filtrosVacios())
+const borrador = ref(filtrosVacios())
+const filtroPanel = ref(null)
+
+const estados = computed(() => parametrosStore.get('ESTADO_PEDIDO'))
+
+const cantidadFiltros = computed(() => aplicados.value.estados.length)
+
+function abrirFiltros(event) {
+  borrador.value = { estados: [...aplicados.value.estados] }
+  filtroPanel.value.toggle(event)
+}
+
+function aplicarFiltros() {
+  aplicados.value = { ...borrador.value }
+  filtroPanel.value?.hide()
+}
+
+function limpiarFiltros() {
+  borrador.value = filtrosVacios()
+  aplicados.value = filtrosVacios()
+  filtroPanel.value?.hide()
+}
 
 const pedidosFiltrados = computed(() => {
-  if (!filtroEstado.value) return pedidosStore.pedidos
-  return pedidosStore.pedidos.filter((p) => p.estado_codigo === filtroEstado.value)
+  const query = searchQuery.value.trim().toLowerCase()
+  const { estados: filtrados } = aplicados.value
+
+  return pedidosStore.pedidos.filter((pedido) => {
+    if (query) {
+      const texto = `${pedido.cliente_nombre ?? 'venta de mostrador'} ${pedido.canal_nombre ?? ''}`.toLowerCase()
+      if (!texto.includes(query)) return false
+    }
+    if (filtrados.length && !filtrados.includes(pedido.estado_codigo)) return false
+    return true
+  })
 })
 
-// Los estados vienen del catálogo, así que mapeamos por código y no por nombre.
-const severidadPorEstado = {
-  PENDIENTE: 'warn',
-  PAGADO: 'info',
-  ENTREGADO: 'success',
-  ANULADO: 'danger',
-}
-
-function severidad(codigo) {
-  return severidadPorEstado[codigo] ?? 'secondary'
-}
-
-function formatCurrency(value) {
-  return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(Number(value) || 0)
-}
-
-function formatDate(value) {
-  if (!value) return ''
-  return new Intl.DateTimeFormat('es-CL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(new Date(value))
-}
-
-function confirmAnular(pedido) {
-  confirm.ask({
-    header: 'Anular pedido',
-    severity: 'danger',
-    confirmar: 'Sí, anular el pedido',
-    cancelar: 'No, dejarlo como está',
-    message: `¿Seguro que quieres anular el pedido de ${pedido.cliente_nombre ?? 'mostrador'} por ${formatCurrency(pedido.total)}? El pedido queda en el historial pero marcado como anulado.`,
-    accept: async () => {
-      try {
-        await pedidosStore.anularPedido(pedido.id)
-        push.success('Pedido anulado.')
-      } catch (e) {
-        push.error(e.response?.data?.message ?? 'No se pudo anular el pedido.')
-      }
-    },
-  })
-}
+const cargaInicial = computed(() => pedidosStore.loading && !pedidosStore.pedidos.length)
+const errorSinDatos = computed(() => pedidosStore.error && !pedidosStore.pedidos.length)
 
 onMounted(() => {
   pedidosStore.fetchPedidos()
+  parametrosStore.fetchTipo('ESTADO_PEDIDO')
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-4">
-    <SelectButton v-if="estadosDisponibles.length > 1" v-model="filtroEstado" :options="estadosDisponibles" optionLabel="nombre" optionValue="codigo" size="small" />
+    <SearchInput v-model="searchQuery" placeholder="Buscar por cliente o canal...">
+      <template #acciones>
+        <button
+          type="button"
+          class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full transition-colors"
+          :class="cantidadFiltros ? 'text-tinta hover:bg-tinta/10' : 'text-tinta-suave hover:bg-tinta/5'"
+          :aria-label="cantidadFiltros ? `Filtrar pedidos (${cantidadFiltros} activos)` : 'Filtrar pedidos'"
+          @click="abrirFiltros"
+        >
+          <SlidersH :size="18" />
+          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-tinta text-[10px] font-bold text-superficie">
+            {{ cantidadFiltros }}
+          </span>
+        </button>
+      </template>
+    </SearchInput>
 
-    <p v-if="pedidosStore.error" class="text-red-600">No se pudieron cargar los pedidos.</p>
-    <p v-else-if="pedidosStore.loading" class="text-gray-500">Cargando pedidos...</p>
+    <Popover ref="filtroPanel" class="max-sm:left-4! max-sm:right-4! max-sm:w-auto! sm:w-72! rounded-2xl!">
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <label class="text-sm font-medium" for="filtro-estado">Estado</label>
+          <MultiSelect
+            id="filtro-estado"
+            v-model="borrador.estados"
+            :options="estados"
+            optionLabel="nombre"
+            optionValue="codigo"
+            placeholder="Todos"
+            :maxSelectedLabels="2"
+            selectedItemsLabel="{0} estados"
+            :loading="parametrosStore.loading"
+            class="rounded-2xl!"
+            fluid
+          />
+        </div>
 
-    <div v-else-if="!pedidosStore.pedidos.length" class="flex flex-col items-center justify-center gap-2 p-10">
-      <Box class="text-gray-500" :size="40" />
-      <p class="font-medium text-gray-500">Todavía no registraste ningún pedido</p>
-      <p class="text-sm text-gray-400">Usa el botón "+" para registrar el primero</p>
+        <Divider class="my-1!" />
+
+        <div class="flex justify-end gap-2">
+          <Button label="Limpiar" severity="secondary" outlined rounded type="button" @click="limpiarFiltros" />
+          <Button label="Aplicar" rounded type="button" @click="aplicarFiltros" />
+        </div>
+      </div>
+    </Popover>
+
+    <p v-if="errorSinDatos" class="text-u-danger-500">No se pudieron cargar los pedidos.</p>
+    <!-- Una columna, igual que la lista real. Sin ícono: la fila del pedido
+         parte con el nombre del cliente, no con un avatar. -->
+    <div v-else-if="cargaInicial" class="flex flex-col gap-2">
+      <CardSkeleton :cantidad="5" />
     </div>
 
-    <div v-else class="flex flex-col gap-2">
-      <!-- Dos filas en vez de tres: el estado se movió junto a la fecha y el
-           canal, que antes ocupaba un renglón propio por ser un Tag de bloque. -->
-      <div v-for="pedido in pedidosFiltrados" :key="pedido.id" class="flex items-center justify-between gap-3 rounded-2xl bg-white px-3 py-2 shadow-sm">
-        <div class="flex min-w-0 flex-col">
-          <span class="truncate text-sm font-semibold text-u-primary-900">
+
+    <div v-else-if="!pedidosStore.pedidos.length" class="flex flex-col items-center justify-center gap-2 p-10">
+      <Box class="text-tinta-suave" :size="40" />
+      <p class="font-medium text-tinta-suave">Todavía no registraste ningún pedido</p>
+      <p class="text-sm text-tinta-tenue">Usa el botón "+" para registrar el primero</p>
+    </div>
+
+    <div v-else-if="!pedidosFiltrados.length" class="flex flex-col items-center justify-center gap-2 p-10">
+      <SearchMinus class="text-tinta-suave" :size="40" />
+      <p class="font-medium text-tinta-suave">Ningún pedido coincide con la búsqueda</p>
+      <Button v-if="cantidadFiltros" label="Limpiar filtros" severity="secondary" text @click="limpiarFiltros" />
+    </div>
+
+    <div v-else class="flex flex-col gap-2 transition-opacity" :class="{ 'opacity-60': pedidosStore.loading }">
+      <RouterLink v-for="pedido in pedidosFiltrados" :key="pedido.id" :to="{ name: 'pedido-detalle', params: { id: pedido.id } }" class="flex items-center justify-between gap-3 rounded-2xl bg-superficie px-3 py-2 shadow-sm">
+        <div class="flex min-w-0 flex-col gap-0.5">
+          <span class="truncate text-sm font-semibold text-tinta">
             {{ pedido.cliente_nombre ?? 'Venta de mostrador' }}
           </span>
-          <span class="flex items-center gap-1.5 truncate text-xs text-u-primary-500">
-            <Tag
-              :severity="severidad(pedido.estado_codigo)"
-              :value="pedido.estado_nombre"
-              class="px-1.5! py-0! text-[10px]!"
-            />
+          <span class="flex items-center gap-1.5 truncate text-xs text-tinta-suave">
+            <Badge :color="colorEstado(pedido.estado_codigo)" variant="dot">{{ pedido.estado_nombre }}</Badge>
             {{ formatDate(pedido.fecha) }}
-            <template v-if="pedido.canal_nombre"> · {{ pedido.canal_nombre }}</template>
           </span>
         </div>
 
         <div class="flex shrink-0 items-center gap-1">
-          <span class="text-sm font-semibold text-u-primary-900">{{ formatCurrency(pedido.total) }}</span>
-          <!-- Botón propio y no el de PrimeVue: el suyo trae un padding que
-               vuelve a estirar la altura de la fila. -->
-          <button
-            v-if="pedido.estado_codigo !== 'ANULADO'"
-            type="button"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-u-danger-600 transition-colors hover:bg-u-danger-50"
-            aria-label="Anular pedido"
-            @click="confirmAnular(pedido)"
-          >
-            <Times :size="14" />
-          </button>
+          <span class="text-sm font-semibold text-tinta">{{ formatCurrency(pedido.total) }}</span>
+          <ChevronRight class="shrink-0 text-tinta-tenue" :size="20" />
         </div>
-      </div>
+      </RouterLink>
     </div>
 
     <NewPedidoDialog v-model:visible="showPedidoDialog" />

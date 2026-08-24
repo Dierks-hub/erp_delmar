@@ -1,0 +1,1 @@
+var e=`https://delmar.freaky.cl/api`.replace(/\/api\/?$/,``);function t(t){return t?/^https?:\/\//.test(t)?t:`${e}${t}`:null}export{t};

@@ -50,11 +50,9 @@ const initialValues = computed(() => {
     descripcion: props.caja.descripcion ?? '',
   }
 })
-const submitError = ref(null)
 
 function close() {
   visible.value = false
-  submitError.value = null
 }
 
 function confirmDelete() {
@@ -72,7 +70,7 @@ function confirmDelete() {
         emit('eliminada')
       } catch (e) {
         // El back rechaza la baja si la caja todavía tiene insumos.
-        push.error(e.response?.data?.message ?? 'No se pudo dar de baja la caja.')
+        confirm.avisarError(e, 'No se pudo dar de baja la caja.')
       }
     },
   })
@@ -81,7 +79,6 @@ function confirmDelete() {
 async function onSubmit({ valid, values, reset }) {
   if (!valid) return
 
-  submitError.value = null
 
   const payload = {
     nombre: values.nombre,
@@ -111,9 +108,7 @@ async function onSubmit({ valid, values, reset }) {
     reset()
     close()
   } catch (e) {
-    const message = e.response?.data?.message ?? 'No se pudo guardar la caja.'
-    submitError.value = message
-    push.error(message)
+    confirm.avisarError(e, 'No se pudo guardar la caja.')
   }
 }
 </script>
@@ -162,11 +157,10 @@ async function onSubmit({ valid, values, reset }) {
         </Transition>
       </div>
 
-      <p v-if="submitError" class="text-sm text-red-600">{{ submitError }}</p>
 
       <!-- El motivo va junto al botón deshabilitado: si no, queda apagado sin
            que se sepa por qué. -->
-      <p v-if="isEditing && bloqueaBaja" class="text-xs text-gray-500">
+      <p v-if="isEditing && bloqueaBaja" class="text-xs text-tinta-suave">
         Para dar de baja la caja, primero transfiere sus insumos a otra caja o elimínalos.
       </p>
 

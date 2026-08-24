@@ -27,5 +27,37 @@ export function useAppConfirm() {
     })
   }
 
-  return { ask, close: confirm.close }
+  /**
+   * Aviso de una sola vía: informa algo que ya pasó y sólo se puede aceptar.
+   * `rejectProps: null` es lo que le saca el segundo botón al componente.
+   *
+   * Existe para que las páginas no repitan la misma configuración: el día que
+   * cambie el texto del botón o el ícono, se cambia acá y no en veinte lugares.
+   */
+  function avisar({ header, message, severity = 'warn', boton = 'Entendido', onHide } = {}) {
+    confirm.require({
+      group: 'app-confirm',
+      header,
+      message,
+      severity,
+      acceptProps: { label: boton, severity: 'secondary' },
+      rejectProps: null,
+      onHide,
+    })
+  }
+
+  /**
+   * El caso más repetido: algo falló al guardar. Toma el error de axios y saca
+   * el mensaje que mandó el backend, que ya viene redactado para quien usa la
+   * app; `respaldo` cubre el caso en que no hubo respuesta (sin conexión).
+   */
+  function avisarError(e, respaldo) {
+    avisar({
+      header: 'No se pudo completar',
+      message: e?.response?.data?.message ?? respaldo,
+      severity: 'danger',
+    })
+  }
+
+  return { ask, avisar, avisarError, close: confirm.close }
 }

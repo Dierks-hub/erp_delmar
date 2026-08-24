@@ -4,7 +4,9 @@ import { Box, SearchMinus, SlidersH } from '@primeicons/vue'
 import { useRecetasStore } from '@/stores/recetas'
 import { useTiposRecetaStore } from '@/stores/tiposReceta'
 import { useAbrirNuevo } from '@/composables/useAbrirNuevo'
-import { resolveUploadUrl } from '@/utils/uploads'
+import Icons from '@/assets/icon/Icons.vue'
+import CardSkeleton from '@/components/CardSkeleton.vue'
+import RecetaCard from '@/components/RecetaCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import NewRecetaDialog from './NewRecetaDialog.vue'
 
@@ -73,17 +75,23 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col gap-4 overflow-x-hidden">
+    <div class="flex flex-row gap-2">
+      <Button class="ml-auto" rounded @click="showRecetaDialog = true">
+        <Icons name="add" size="16px"></Icons>
+        Nueva
+      </Button>
+    </div>
     <SearchInput v-model="searchQuery" placeholder="Buscar receta...">
       <template #acciones>
         <button
           type="button"
           class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full transition-colors"
-          :class="cantidadFiltros ? 'text-u-primary-900 hover:bg-u-primary-100/40' : 'text-u-primary-500 hover:bg-u-primary-100/30'"
+          :class="cantidadFiltros ? 'text-tinta hover:bg-tinta/10' : 'text-tinta-suave hover:bg-tinta/5'"
           :aria-label="cantidadFiltros ? `Filtrar recetas (${cantidadFiltros} activos)` : 'Filtrar recetas'"
           @click="abrirFiltros"
         >
           <SlidersH :size="18" />
-          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-u-primary-900 text-[10px] font-bold text-white">
+          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-tinta text-[10px] font-bold text-superficie">
             {{ cantidadFiltros }}
           </span>
         </button>
@@ -118,34 +126,26 @@ onMounted(() => {
       </div>
     </Popover>
 
-    <p v-if="errorSinDatos" class="text-red-600">No se pudieron cargar las recetas.</p>
-    <p v-else-if="cargaInicial" class="text-u-primary-500">Cargando recetas...</p>
+    <p v-if="errorSinDatos" class="text-u-danger-500">No se pudieron cargar las recetas.</p>
+    <!-- Misma grilla que la lista real, para que la pantalla no salte al llegar
+         los datos. -->
+    <div v-else-if="cargaInicial" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <CardSkeleton :cantidad="6" con-icono />
+    </div>
+
     <div v-else-if="!recetasStore.recetas.length" class="flex flex-col items-center justify-center gap-2 p-10">
-      <Box class="text-u-primary-500" :size="40" />
-      <p class="font-medium text-u-primary-500">Todavía no cargaste ninguna receta</p>
-      <p class="text-sm text-u-primary-500">Usa el botón "+" para agregar la primera</p>
+      <Box class="text-tinta-suave" :size="40" />
+      <p class="font-medium text-tinta-suave">Todavía no cargaste ninguna receta</p>
+      <p class="text-sm text-tinta-tenue">Usa el botón "Nueva" para agregar la primera</p>
     </div>
     <div v-else-if="!filteredRecetas.length" class="flex flex-col items-center justify-center gap-2 p-10">
-      <SearchMinus class="text-u-primary-500" :size="40" />
-      <p class="font-medium text-u-primary-500">Ninguna receta coincide con la búsqueda</p>
+      <SearchMinus class="text-tinta-suave" :size="40" />
+      <p class="font-medium text-tinta-suave">Ninguna receta coincide con la búsqueda</p>
     </div>
 
-    <div v-else class="grid grid-cols-2 gap-3 transition-opacity sm:grid-cols-3" :class="{ 'opacity-60': recetasStore.loading }">
+    <div v-else class="grid grid-cols-1 gap-2 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="{ 'opacity-60': recetasStore.loading }">
       <RouterLink v-for="receta in filteredRecetas" :key="receta.id" :to="{ name: 'receta-detalle', params: { id: receta.id } }" class="block min-w-0">
-        <Card class="w-full min-w-0 overflow-hidden rounded-4xl!" :pt="{ body: { class: 'hidden!' } }">
-          <template #header>
-            <div class="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-u-primary-100/40">
-              <img v-if="receta.foto" :src="resolveUploadUrl(receta.foto)" :alt="receta.nombre" class="h-full w-full object-cover" />
-
-              <div v-else class="flex h-full w-full items-center justify-center">
-                <Box class="text-u-primary-300" :size="32" />
-              </div>
-
-              <div class="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-linear-to-b from-black/70 via-black/30 to-transparent"></div>
-              <span class="absolute top-4 right-2 left-4 line-clamp-2 text-sm font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7)]">{{ receta.nombre }}</span>
-            </div>
-          </template>
-        </Card>
+        <RecetaCard :receta="receta" />
       </RouterLink>
     </div>
 

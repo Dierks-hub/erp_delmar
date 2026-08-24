@@ -22,13 +22,17 @@ const defaultRejectProps = {
 const acceptPropsFor = (message) => ({ ...defaultAcceptProps, ...(message?.acceptProps || {}) })
 const rejectPropsFor = (message) => ({ ...defaultRejectProps, ...(message?.rejectProps || {}) })
 
-// `severity: 'danger'` marca las acciones destructivas: triángulo y rojo. Un
-// `icon` explícito siempre gana.
+const hasReject = (message) => message?.rejectProps !== null
 const isDanger = (message) => message?.severity === 'danger'
+const isWarn = (message) => message?.severity === 'warn'
 
-const iconFor = (message) => message?.icon || (isDanger(message) ? ExclamationTriangle : QuestionCircle)
+const iconFor = (message) => message?.icon || (isDanger(message) || isWarn(message) ? ExclamationTriangle : QuestionCircle)
 
-const iconClassFor = (message) => (isDanger(message) ? 'text-u-danger-500' : 'text-u-primary-900')
+const iconClassFor = (message) => {
+  if (isDanger(message)) return 'text-u-danger-500'
+  if (isWarn(message)) return 'text-u-warn-500'
+  return 'text-tinta'
+}
 </script>
 
 <template>
@@ -43,14 +47,12 @@ const iconClassFor = (message) => (isDanger(message) ? 'text-u-danger-500' : 'te
         <p class="text-center text-sm">{{ message.message }}</p>
       </div>
 
-      <!-- Siempre en fila. Las etiquetas dicen la acción completa, así que los
-           botones comparten el ancho por igual y el texto se acomoda adentro. -->
       <div class="flex items-stretch justify-center gap-2 mt-2 p-4 *:flex-1">
         <Button v-bind="acceptPropsFor(message)" rounded @click="acceptCallback">
-          <Check :size="14" />
+          <Check v-if="hasReject(message)" :size="14" />
           {{ acceptPropsFor(message).label }}
         </Button>
-        <Button v-bind="rejectPropsFor(message)" rounded @click="rejectCallback">
+        <Button v-if="hasReject(message)" v-bind="rejectPropsFor(message)" rounded @click="rejectCallback">
           <Times :size="14" />
           {{ rejectPropsFor(message).label }}
         </Button>

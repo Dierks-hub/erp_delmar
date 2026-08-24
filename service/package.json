@@ -20,7 +20,7 @@
     "zod": "4.3.6"
   },
   "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js"
+    "start": "node --env-file=.env --env-file=.env.production index.js",
+    "dev": "node --watch --env-file=.env --env-file=.env.development index.js"
   }
 }

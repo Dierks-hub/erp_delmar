@@ -1,5 +1,6 @@
 const { ClientesModel } = require('../models/clientes.model')
 const { ClienteZod } = require('../forms/clientes.forms')
+const { responderError } = require('../utils/errores')
 
 class ClientesController {
   static async getAllClientes(req, res) {
@@ -7,7 +8,7 @@ class ClientesController {
       const clientes = await ClientesModel.findAll()
       res.json(clientes)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener los clientes' })
+      responderError(res, e, 'obtener los clientes')
     }
   }
 
@@ -19,7 +20,7 @@ class ClientesController {
       }
       res.json(cliente)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener el cliente' })
+      responderError(res, e, 'obtener el cliente')
     }
   }
 
@@ -36,7 +37,7 @@ class ClientesController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe un cliente con ese RUT o email' })
       }
-      res.status(500).json({ message: 'Error al crear el cliente' })
+      responderError(res, e, 'crear el cliente')
     }
   }
 
@@ -57,7 +58,7 @@ class ClientesController {
       if (e.code === '23505') {
         return res.status(409).json({ message: 'Ya existe un cliente con ese RUT o email' })
       }
-      res.status(500).json({ message: 'Error al actualizar el cliente' })
+      responderError(res, e, 'actualizar el cliente')
     }
   }
 
@@ -69,7 +70,7 @@ class ClientesController {
       }
       res.status(204).send()
     } catch (e) {
-      res.status(500).json({ message: 'Error al eliminar el cliente' })
+      responderError(res, e, 'eliminar el cliente')
     }
   }
 }

@@ -1,4 +1,5 @@
 const { CategoriasModel } = require('../models/categorias.model')
+const { responderError } = require('../utils/errores')
 
 class CategoriasController {
   static async getAllCategorias(req, res) {
@@ -6,7 +7,7 @@ class CategoriasController {
       const categorias = await CategoriasModel.findAll()
       res.json(categorias)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener las categorias' })
+      responderError(res, e, 'obtener las categorias')
     }
   }
 }

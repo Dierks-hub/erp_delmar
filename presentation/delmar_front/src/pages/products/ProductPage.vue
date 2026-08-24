@@ -2,12 +2,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { SearchMinus, Question, SlidersH } from '@primeicons/vue'
 import { push } from 'notivue'
+
+import Icons from '@/assets/icon/Icons.vue'
 import { useProductsStore } from '@/stores/products'
 import { useCajasStore } from '@/stores/cajas'
 import { useMarcasStore } from '@/stores/marcas'
 import { useAppConfirm } from '@/composables/useConfirmDialog'
-import { useAbrirNuevo } from '@/composables/useAbrirNuevo'
 import { isLowStock } from '@/utils/stock'
+
+import CardSkeleton from '@/components/CardSkeleton.vue'
 import InsumoCard from '@/components/InsumoCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import NewProductDialog from './NewProductDialog.vue'
@@ -19,8 +22,6 @@ const confirm = useAppConfirm()
 const searchQuery = ref('')
 const showProductDialog = ref(false)
 const editingProduct = ref(null)
-
-useAbrirNuevo(openNewProduct)
 
 function openEditProduct(product) {
   editingProduct.value = product
@@ -39,7 +40,7 @@ function confirmDelete(product) {
         await productsStore.deleteProduct(product.id)
         push.success('Insumo eliminado.')
       } catch (e) {
-        push.error(e.response?.data?.message ?? 'No se pudo eliminar el insumo.')
+        confirm.avisarError(e, 'No se pudo eliminar el insumo.')
       }
     },
   })
@@ -109,18 +110,25 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-2">
+    <div class="flex flex-row gap-2">
+      <Button class="ml-auto" rounded @click="openNewProduct">
+          <Icons name="add" size="16px"></Icons>
+          Nuevo
+      </Button>
+    </div>
+
     <SearchInput v-model="searchQuery" placeholder="Buscar por nombre o marca...">
       <template #acciones>
         <button
           type="button"
           class="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full transition-colors"
-          :class="cantidadFiltros ? 'text-u-primary-600 hover:bg-u-primary-50' : 'text-gray-500 hover:bg-gray-100'"
+          :class="cantidadFiltros ? 'text-tinta hover:bg-tinta/10' : 'text-tinta-suave hover:bg-tinta/5'"
           :aria-label="cantidadFiltros ? `Filtrar insumos (${cantidadFiltros} activos)` : 'Filtrar insumos'"
           @click="abrirFiltros"
         >
           <SlidersH :size="18" />
-          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-u-primary-600 text-[10px] font-bold text-white">
+          <span v-if="cantidadFiltros" class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-tinta text-[10px] font-bold text-superficie">
             {{ cantidadFiltros }}
           </span>
         </button>
@@ -178,16 +186,22 @@ onMounted(() => {
       </div>
     </Popover>
 
-    <p v-if="errorSinDatos" class="text-red-600">No se pudieron cargar los productos.</p>
-    <p v-else-if="cargaInicial" class="text-gray-500">Cargando productos...</p>
+    <p v-if="errorSinDatos" class="text-u-danger-500">No se pudieron cargar los productos.</p>
+
+    <!-- La misma grilla que la lista real: el esqueleto ocupa el sitio que van a
+         ocupar las cards, así la pantalla no salta al llegar los datos. -->
+    <div v-else-if="cargaInicial" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <CardSkeleton :cantidad="6" />
+    </div>
+
     <div v-else-if="!productsStore.products.length" class="flex flex-col items-center gap-2 justify-center p-10">
-      <Question class="text-gray-500" :size="40"></Question>
-      <p class="text-gray-500 font-medium">Todavía no cargaste ningún insumo</p>
-      <p class="text-gray-400 text-sm">Usa el botón "+" para agregar el primero</p>
+      <Question class="text-tinta-suave" :size="40"></Question>
+      <p class="text-tinta-suave font-medium">Todavía no cargaste ningún insumo</p>
+      <p class="text-tinta-tenue text-sm">Usa el botón "Nuevo" para agregar el primero</p>
     </div>
     <div v-else-if="!filteredProducts.length" class="flex flex-col items-center gap-2 justify-center p-10">
-      <SearchMinus class="text-gray-500" :size="40" />
-      <p class="text-gray-500 font-medium">Ningún insumo coincide con la búsqueda</p>
+      <SearchMinus class="text-tinta-suave" :size="40" />
+      <p class="text-tinta-suave font-medium">Ningún insumo coincide con la búsqueda</p>
       <Button v-if="cantidadFiltros" label="Limpiar filtros" severity="secondary" text @click="limpiarFiltros" />
     </div>
 

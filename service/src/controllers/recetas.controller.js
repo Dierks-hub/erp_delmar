@@ -3,11 +3,12 @@ const fs = require('fs')
 const { RecetasModel } = require('../models/recetas.model')
 const { RecetaZod } = require('../forms/recetas.forms')
 const { uploadRecetaFoto } = require('../config/upload')
+const { responderError } = require('../utils/errores')
 
 // Guardar una receta puede violar mas de una constraint UNIQUE. Se decide por
 // `e.table`, que viene en el error de pg, y nunca se adivina: si el choque es
-// en otra tabla se dice cual, porque afirmar la causa equivocada manda a buscar
-// el problema al lugar incorrecto.
+// en otra tabla no se inventa una causa, se cae al mensaje generico y el detalle
+// queda en la consola del servidor.
 function mensajeDuplicado(e) {
   if (e.table === 'receta_ingrediente') {
     return 'Hay un insumo repetido: cada uno puede aparecer una sola vez en la receta'
@@ -15,20 +16,7 @@ function mensajeDuplicado(e) {
   if (e.table === 'receta') {
     return 'Ya existe una receta activa con ese nombre'
   }
-  return `Dato duplicado en ${e.table ?? 'la base de datos'} (${e.constraint ?? 'sin constraint'})`
-}
-
-// 23502 = not_null_violation. Pasa cuando el codigo manda un campo opcional que
-// la base todavia exige, tipicamente por una migracion sin aplicar.
-function esColumnaObligatoria(e) {
-  return e.code === '23502'
-}
-
-function mensajeColumnaObligatoria(e) {
-  if (e.table === 'receta_ingrediente' && e.column === 'cantidad') {
-    return 'La base todavía exige cantidad en cada ingrediente. Falta aplicar la migración 002_ingrediente_sin_cantidad.sql'
-  }
-  return `Falta un dato obligatorio: ${e.table ?? 'tabla'}.${e.column ?? 'columna'}`
+  return null
 }
 
 class RecetasController {
@@ -37,7 +25,7 @@ class RecetasController {
       const recetas = await RecetasModel.findAll()
       res.json(recetas)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener las recetas' })
+      responderError(res, e, 'obtener las recetas')
     }
   }
 
@@ -49,7 +37,7 @@ class RecetasController {
       }
       res.json(receta)
     } catch (e) {
-      res.status(500).json({ message: 'Error al obtener la receta' })
+      responderError(res, e, 'obtener la receta')
     }
   }
 
@@ -63,14 +51,13 @@ class RecetasController {
       const receta = await RecetasModel.create(parsed.data)
       res.status(201).json(receta)
     } catch (e) {
-      if (e.code === '23505') {
-        return res.status(409).json({ message: mensajeDuplicado(e) })
+      // Sólo si sabemos qué duplicado fue: si no, cae al manejo general, que da
+      // un mensaje neutro y deja el detalle en la consola.
+      const duplicado = e.code === '23505' && mensajeDuplicado(e)
+      if (duplicado) {
+        return res.status(409).json({ message: duplicado })
       }
-      if (esColumnaObligatoria(e)) {
-        return res.status(400).json({ message: mensajeColumnaObligatoria(e) })
-      }
-      console.error('createReceta:', e)
-      res.status(500).json({ message: 'Error al crear la receta' })
+      responderError(res, e, 'crear la receta')
     }
   }
 
@@ -88,14 +75,11 @@ class RecetasController {
       }
       res.json(receta)
     } catch (e) {
-      if (e.code === '23505') {
-        return res.status(409).json({ message: mensajeDuplicado(e) })
+      const duplicado = e.code === '23505' && mensajeDuplicado(e)
+      if (duplicado) {
+        return res.status(409).json({ message: duplicado })
       }
-      if (esColumnaObligatoria(e)) {
-        return res.status(400).json({ message: mensajeColumnaObligatoria(e) })
-      }
-      console.error('updateReceta:', e)
-      res.status(500).json({ message: 'Error al actualizar la receta' })
+      responderError(res, e, 'actualizar la receta')
     }
   }
 
@@ -107,7 +91,7 @@ class RecetasController {
       }
       res.status(204).send()
     } catch (e) {
-      res.status(500).json({ message: 'Error al eliminar la receta' })
+      responderError(res, e, 'eliminar la receta')
     }
   }
 
@@ -131,7 +115,7 @@ class RecetasController {
         res.json(updated)
       } catch (e) {
         fs.unlink(req.file.path, () => {})
-        res.status(500).json({ message: 'Error al guardar la imagen' })
+        responderError(res, e, 'guardar la imagen')
       }
     })
   }

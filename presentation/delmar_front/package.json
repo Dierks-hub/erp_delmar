@@ -16,6 +16,7 @@
     "@primevue/forms": "^5.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "axios": "^1.18.1",
+    "chart.js": "^4.5.1",
     "notivue": "^2.4.5",
     "pinia": "^4.0.2",
     "primeicons": "^8.0.0",
